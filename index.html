@@ -1,0 +1,505 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="KE-Planer"><title>KE-Planer</title>
+<style>
+:root{--bg:#f5f5f7;--c:#fff;--t:#2b2d33;--m:#8b8e96;--a:#d65a8a;--l:#ececef;--p:#fdeef4;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+nav{display:flex;position:sticky;top:0;background:var(--bg);padding:8px 12px;gap:6px;z-index:2;max-width:640px;margin:auto}
+nav button{flex:1;padding:10px;border:0;border-radius:10px;background:none;color:var(--m);font:inherit;font-weight:600}
+nav button.on{background:var(--c);color:var(--a);box-shadow:0 1px 3px #0002}
+main{padding:4px 12px 40px;max-width:640px;margin:auto}
+.card{background:var(--c);border-radius:14px;padding:12px 14px;margin:10px 0}
+h3{margin:0 0 6px;font-size:1rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}h3 span{font-weight:400;color:var(--m);font-size:.82rem}
+.row{display:flex;gap:8px;padding:9px 0;border-top:1px solid var(--l);align-items:center}.row b{flex:1;font-weight:500}.row span,.row i{color:var(--m);font-style:normal;min-width:44px;text-align:right}
+button{font:inherit}.add,.pri,.sec{border:0;border-radius:10px;padding:11px 14px;font-weight:600}
+.add{background:none;color:var(--a);padding:8px 0 0}.pri{background:var(--a);color:#fff}.sec{background:var(--l);color:var(--t)}
+input,select{font:inherit;width:100%;padding:11px;border:1px solid var(--l);border-radius:10px;background:var(--c);color:var(--t)}
+.dn{display:flex;align-items:center;gap:8px}.dn b{flex:1;text-align:center}.dn button{border:0;background:var(--c);color:var(--t);width:44px;height:44px;border-radius:10px;font-size:1.2rem}
+.br{display:flex;gap:8px}.br button{flex:1}
+.sheet{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:5}.sheet[hidden]{display:none}
+.sheet>div{background:var(--bg);width:100%;max-width:640px;margin:auto;border-radius:18px 18px 0 0;padding:16px;max-height:88vh;overflow:auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button,.chips label{border:1px solid var(--l);background:var(--c);color:var(--t);padding:8px 12px;border-radius:20px}
+.chips input{width:auto}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px}.bars div{flex:1;background:var(--a);border-radius:3px 3px 0 0;min-height:2px}
+.sum{display:flex;justify-content:space-between;font-weight:600}.mut{color:var(--m);font-size:.85rem}p.mut{margin:10px 0 4px}
+.st{display:flex;gap:8px;margin:6px 0 4px}.st div{flex:1;background:var(--p);border-radius:12px;padding:9px 4px;text-align:center}.st b{display:block;font-size:1.5rem;line-height:1.2;color:var(--a)}.st small{color:var(--m);font-size:.8rem;font-weight:600}
+.sheet>div{position:relative}.sheet h3{padding-right:46px}.x{position:absolute;top:12px;right:12px;width:38px;height:38px;border:0;border-radius:50%;background:var(--l);color:var(--t);font-size:1.1rem}
+.st b{font-size:1.3rem}.st .ke{flex:1.6}.st .ke b{font-size:2rem}body{touch-action:manipulation}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;text-align:center}.cal small{color:var(--m)}.cd{border:1px solid var(--l);background:#fff;color:var(--t);border-radius:10px;padding:11px 0}.cd.hd{background:#f9c9dc;border-color:#f3a9c6}.cd.sel{outline:2px solid var(--a)}
+#pr{display:none}@media print{body>*:not(#pr){display:none!important}#pr{display:block;font:11pt Arial,sans-serif;color:#000}#pr table{border-collapse:collapse;width:100%}#pr td,#pr th{border:1px solid #999;padding:4px;font-size:10pt;text-align:left;vertical-align:top}#pr th{background:#fdeef4}@page{margin:14mm}}
+</style></head><body>
+<nav><button data-t="h" onclick="tab='h';render()" ondblclick="cm=0;openCal()">Heute</button><button data-t="r" onclick="tab='r';render()">Rückblick</button><button data-t="l" onclick="tab='l';render()">Liste</button><button data-t="s" onclick="tab='s';render()">Sicherung</button></nav>
+<main id="v"></main><div id="sh" class="sheet" hidden></div><div id="pr"></div>
+<script>
+const SEED=`Apfel|14|FMVZ+
+Brot|50|F
+Brötchen|50|FV
+Cornflakes|80|F
+Käse|0|F~
+Knäckebrot|60|F~
+Marmelade|70|F
+Milch|4.5|FVZ
+Milchbrötchen|53|FV
+Mortadella|0|F~
+Nutella|57|F+
+Plätzchen|50|F
+Saft|10|F
+Salami|1|FV
+Tee|0|F
+Toast|48|FV+
+Brei|200|F-
+Apfelmus|18|M
+Banane|20|MVZ+
+Bayrisch Kraut|7|M+
+Birnenkompott|15|M
+Blumenkohlsuppe|4|M
+Bohneneintopf|6.5|M
+Bohnensalat|6|M
+Bolognese|16.3|M
+Bouletten Geflügel|7.5|M
+Bouletten Rind|5.5|M
+Bouletten Schwein|4.9|M~
+Bulgur|18|M+
+Caprisonne|8|M
+Dillsoße|5|M
+Ei|1|M+
+Eierkuchen|31|M
+Eierragout|3|M
+Eis|10|M
+Erbseneintopf|10|M
+Erbsengemüse|10|M
+Erdbeerquark|12|M
+Fisch gedünstet|0|M
+Geflügelbällchen|10|M
+Geflügelbratwurst|1|M+
+Gemüsebolognese|9|M
+Gemüseschnitzel|21|M
+Geschnetzeltes Huhn|4.5|M
+Griesbrei|17|M
+Gurkensalat|3|MV
+Hefeklöße|50|M
+Hühnerfleisch|0|M+
+Joghurt Frucht|17|MV~
+Joghurt Natur|5|MV+
+Kaktuseis|25|M
+Kartoffel Sellerie Püree|11|M
+Kartoffeln|14|M+
+Kartoffelpüree|14|M+
+Kirschkompott|14|M
+Linseneintopf Kassler|9|M
+Melone|8|M
+Milchreis|50|M+
+Mischgemüse|10|M
+Muffin|50|MV
+Nudeln|25|M+
+Nuggets|19|M
+Obst|15|M+
+Petersiliensoße|3|M
+Pudding|17|MV+
+Rahmsoße|3|M+
+Reis|28|M
+Rote Bete Salat|6|M+
+Rührei|2|M+
+Sauce braun|3|M
+Sauce hell|3|M+
+Senfsoße|6.5|M+
+Spinat|3|M
+Tomatensauce|5.4|M+
+Vanillepudding|17|M
+Vollkornbrot|40|MV
+Vollkornreis|30|M
+Vollkorntoast|42|M
+Weißbrot|50|M
+Weißkraut-Gurken-Salat|8.5|M+
+Zucker und Zimt|99|M
+Brot Dinkel|36|V
+Brot Roggen|43|V~
+Brot Weizen|50|V~
+Butter|0.6|V
+Fillinchen|75|V
+Gemüseaufstrich|12|V
+Gurke|2|V+
+Käsekuchen|33|V
+Kekse|50|VZ
+Knabbereien|60|V
+Knäcke|60|V
+Kuchen|30|V+
+Mango|12|V
+Obstteller|15|V+
+Paprika|5|V
+Quetschi|14|VZ
+Reiswaffeln|72|V
+Salzstangen|70|V
+Tomate|2.5|V+
+Weintrauben|15|V+
+Zwieback|70|V
+Gebäck|60|V
+Müsli|50|V
+Erdbeeren|5|V
+Traubenzucker|98|Z
+Apfelsaft|10|Z`;
+const VM={"Apfel": [80, 0], "Apfelsaft": [90, 0], "Banane": [50, 0], "Brötchen": [20, 0], "Brot Roggen": [25, 1], "Brot Weizen": [20, 1], "Bulgur": [45, 0], "Cornflakes": [15, 0], "Eis": [80, 1], "Erdbeeren": [180, 0], "Joghurt Natur": [200, 0], "Kartoffeln": [65, 0], "Kartoffelpüree": [60, 0], "Käsekuchen": [35, 0], "Kekse": [15, 1], "Knäckebrot": [17, 1], "Knäcke": [17, 1], "Kuchen": [30, 1], "Mango": [80, 0], "Marmelade": [14, 0], "Melone": [120, 0], "Milch": [200, 0], "Nudeln": [45, 0], "Nuggets": [50, 1], "Nutella": [17, 0], "Plätzchen": [15, 1], "Reis": [45, 0], "Reiswaffeln": [13, 0], "Salzstangen": [15, 0], "Toast": [20, 0], "Vollkornbrot": [25, 1], "Vollkornreis": [45, 0], "Vollkorntoast": [25, 0], "Weintrauben": [70, 0], "Weißbrot": [20, 0], "Zwieback": [15, 0]};
+const VDB=`Backwaren|Gebäck|Kräcker|15|
+Backwaren|Gebäck|Laugenbrezel|18|
+Backwaren|Brot|Pumpernickel|25|
+Backwaren|Brot|Tortilla-Wrap Weizen|19|
+Backwaren|Brot|Tortilla-Wrap Mais|20|
+Getreide|Körner|Buchweizen|15|
+Getreide|Nudeln, Couscous|Couscous (trocken)|15|
+Getreide|Nudeln, Couscous|Couscous (gekocht)|35|
+Getreide|Körner|Gerstenkörner|15|
+Getreide|Körner|Gerstengraupen|15|
+Getreide|Körner|Grünkern|15|
+Getreide|Körner|Haferkörner|15|
+Getreide|Flocken|Haferflocken|15|
+Getreide|Körner|Hirse|15|
+Getreide|Mehl, Grieß|Maismehl|15|
+Getreide|Mehl, Grieß|Maisgrieß (Polenta)|15|
+Getreide|Nudeln, Couscous|Nudeln, Teigwaren mit Ei (trocken)|15|
+Getreide|Nudeln, Couscous|Nudeln, Teigwaren mit Ei (gekocht)|45|
+Getreide|Mehl, Grieß|Paniermehl|15|
+Getreide|Nudeln, Couscous|Reisnudeln (trocken)|12|
+Getreide|Nudeln, Couscous|Reisnudeln (gekocht)|42|
+Getreide|Körner|Roggenkörner|15|
+Getreide|Mehl, Grieß|Roggenmehl|15|
+Getreide|Körner|Weizenkörner|15|
+Getreide|Mehl, Grieß|Weizenmehl|15|
+Getreide|Mehl, Grieß|Weizengrieß|15|
+Kartoffeln, Gemüse|Kartoffelprodukte|Kartoffelchips|25|
+Kartoffeln, Gemüse|Gemüse|Kastanien/Maronen|30|
+Kartoffeln, Gemüse|Kartoffelprodukte|Kroketten|35|
+Kartoffeln, Gemüse|Gemüse|Maiskörner|65|
+Kartoffeln, Gemüse|Gemüse|Maiskolben ohne Blätter|100|
+Kartoffeln, Gemüse|Kartoffelprodukte|Pommes frites|30|
+Getreide|Hülsenfruchtnudeln|Kichererbsennudeln (trocken)|20|
+Getreide|Hülsenfruchtnudeln|Kichererbsennudeln (gekocht)|25|
+Getreide|Hülsenfruchtnudeln|Linsennudeln (trocken)|20|
+Getreide|Hülsenfruchtnudeln|Linsennudeln (gekocht)|40|
+Getreide|Hülsenfruchtnudeln|Sojanudeln (trocken)|45|
+Getreide|Hülsenfruchtnudeln|Sojanudeln (gekocht)|75|
+Obst, Saft|Südfrüchte|Ananas (roh)|110|
+Obst, Saft|Südfrüchte|Ananas (verarbeitet)|80|
+Obst, Saft|Steinobst|Aprikosen (roh)|130|
+Obst, Saft|Steinobst|Aprikosen (verarbeitet)|120|
+Obst, Saft|Kernobst|Birne (klein) (roh)|90|
+Obst, Saft|Kernobst|Birne (klein) (verarbeitet)|80|
+Obst, Saft|Beeren|Blau-/Heidelbeeren|160|
+Obst, Saft|Beeren|Brombeeren|160|
+Obst, Saft|Südfrüchte|Feigen|80|
+Obst, Saft|Südfrüchte|Granatapfel (Kerne)|60|
+Obst, Saft|Südfrüchte|Grapefruit/Pampelmuse (roh)|170|
+Obst, Saft|Südfrüchte|Grapefruit/Pampelmuse (verarbeitet)|130|
+Obst, Saft|Beeren|Himbeeren|210|
+Obst, Saft|Beeren|Johannisbeeren, rot|210|
+Obst, Saft|Südfrüchte|Kaki|65|
+Obst, Saft|Steinobst|Kirschen (sauer) (roh)|120|
+Obst, Saft|Steinobst|Kirschen (sauer) (verarbeitet)|100|
+Obst, Saft|Steinobst|Kirschen (süß) (roh)|90|
+Obst, Saft|Steinobst|Kirschen (süß) (verarbeitet)|70|
+Obst, Saft|Südfrüchte|Kiwi (roh)|120|
+Obst, Saft|Südfrüchte|Kiwi (verarbeitet)|110|
+Obst, Saft|Südfrüchte|Kumquat|70|
+Obst, Saft|Südfrüchte|Litschis (roh)|80|
+Obst, Saft|Südfrüchte|Litschis (verarbeitet)|60|
+Obst, Saft|Südfrüchte|Mandarinen (klein) (roh)|120|
+Obst, Saft|Südfrüchte|Mandarinen (klein) (verarbeitet)|100|
+Obst, Saft|Steinobst|Mirabellen (roh)|80|
+Obst, Saft|Steinobst|Mirabellen (verarbeitet)|70|
+Obst, Saft|Südfrüchte|Orange/Apfelsine (mittel) (roh)|150|
+Obst, Saft|Südfrüchte|Orange/Apfelsine (mittel) (verarbeitet)|120|
+Obst, Saft|Steinobst|Pfirsich (roh)|120|
+Obst, Saft|Steinobst|Pfirsich (verarbeitet)|110|
+Obst, Saft|Steinobst|Pflaumen (roh)|100|
+Obst, Saft|Steinobst|Pflaumen (verarbeitet)|90|
+Obst, Saft|Beeren|Preiselbeeren|140|
+Obst, Saft|Kernobst|Quitte|140|
+Obst, Saft|Beeren|Stachelbeeren|140|
+Obst, Saft|Säfte|Weintraubensaft|60|ml
+Aufstriche|Süße Aufstriche|Honig|13|
+Milchprodukte|Milchprodukte|Buttermilch|200|ml
+Milchprodukte|Pflanzliche Drinks|Haferdrink, ungesüßt|150|ml
+Milchprodukte|Milchprodukte|Kefir|200|ml
+Milchprodukte|Pflanzliche Drinks|Mandeldrink, ungesüßt|400|ml
+Milchprodukte|Pflanzliche Drinks|Reisdrink, ungesüßt|100|ml
+Milchprodukte|Pflanzliche Drinks|Sojadrink, ungesüßt|600|ml
+Kuchen, Kekse|Kuchen, Torten|Apfelkuchen (Rührteig)|35|
+Kuchen, Kekse|Kuchen, Torten|Apfelstrudel|35|
+Kuchen, Kekse|Kuchen, Torten|Apfeltorte, gedeckt|35|
+Kuchen, Kekse|Kuchen, Torten|Bienenstich|30|
+Kuchen, Kekse|Süßes Gebäck|Biskuitrolle|25|
+Kuchen, Kekse|Kuchen, Torten|Buttercremetorte|30|
+Kuchen, Kekse|Kuchen, Torten|Butterkuchen|30|
+Kuchen, Kekse|Kuchen, Torten|Christstollen|25|
+Kuchen, Kekse|Kuchen, Torten|Donauwelle|30|
+Kuchen, Kekse|Kuchen, Torten|Früchtekuchen|15|
+Kuchen, Kekse|Kuchen, Torten|Frankfurter Kranz|30|
+Kuchen, Kekse|Kuchen, Torten|Holländer Kirschschnitte|30|
+Kuchen, Kekse|Kuchen, Torten|Honigkuchen|15|
+Kuchen, Kekse|Kuchen, Torten|Käse-Sahne-Torte|40|
+Kuchen, Kekse|Kuchen, Torten|Linzertorte|25|
+Kuchen, Kekse|Kuchen, Torten|Marmorkuchen|20|
+Kuchen, Kekse|Kuchen, Torten|Napfkuchen, Gugelhupf|20|
+Kuchen, Kekse|Kuchen, Torten|Nusstorte|25|
+Kuchen, Kekse|Kuchen, Torten|Obstkuchen|30|
+Kuchen, Kekse|Kuchen, Torten|Sachertorte|25|
+Kuchen, Kekse|Kuchen, Torten|Sahnetorte|30|
+Kuchen, Kekse|Kuchen, Torten|Schwarzwälder Kirschtorte|30|
+Kuchen, Kekse|Kuchen, Torten|Zitronenkuchen|25|
+Kuchen, Kekse|Kekse, Plätzchen|Aachener Printen|20|
+Kuchen, Kekse|Süßes Gebäck|Amerikaner|20|
+Kuchen, Kekse|Kekse, Plätzchen|Anisplätzchen|20|
+Kuchen, Kekse|Süßes Gebäck|Berliner|20|
+Kuchen, Kekse|Kekse, Plätzchen|Dominosteine|14|
+Kuchen, Kekse|Kekse, Plätzchen|Gewürzspekulatius|15|
+Kuchen, Kekse|Kekse, Plätzchen|Heidesand|15|
+Kuchen, Kekse|Kekse, Plätzchen|Elisen-/Nürnberger Lebkuchen|15|
+Kuchen, Kekse|Kekse, Plätzchen|Müslikekse|15|
+Kuchen, Kekse|Kekse, Plätzchen|Makronen|15|
+Kuchen, Kekse|Süßes Gebäck|Nussecke|20|
+Kuchen, Kekse|Kekse, Plätzchen|Pfeffernüsse|20|
+Kuchen, Kekse|Süßes Gebäck|Rosinenschnecke|25|
+Kuchen, Kekse|Kekse, Plätzchen|Russisch Brot (Bahlsen)|11|
+Kuchen, Kekse|Kekse, Plätzchen|Spritzgebäck|20|
+Kuchen, Kekse|Kekse, Plätzchen|Vanillekipferl|20|
+Kuchen, Kekse|Kekse, Plätzchen|Waffeln, frisch|30|
+Kuchen, Kekse|Süßes Gebäck|Windbeutel mit Sahne|20|
+Kuchen, Kekse|Kekse, Plätzchen|Zimtsterne|20|
+Süßigkeiten|Pralinen|After Eight (Nestlé)|13|
+Süßigkeiten|Riegel|Bounty (Mars)|17|
+Süßigkeiten|Riegel|Daim Mini (Mondelez)|16|
+Süßigkeiten|Riegel|Duplo (Ferrero)|18|
+Süßigkeiten|Pralinen|Ferrero Küsschen|25|
+Süßigkeiten|Pralinen|Ferrero Rocher|25|
+Süßigkeiten|Riegel|Hanuta (Ferrero)|20|
+Süßigkeiten|Schokolade, Kakao|Kakaogetränkepulver, gesüßt|13|
+Süßigkeiten|Riegel|Kinder Bueno (Ferrero)|22|
+Süßigkeiten|Riegel|Kinder Happy Hippo (Ferrero)|20|
+Süßigkeiten|Riegel|Kinder Riegel (Ferrero)|19|
+Süßigkeiten|Riegel|Kinder Schokolade (Ferrero)|19|
+Süßigkeiten|Schokolade, Kakao|Kinder Überraschung (Ferrero)|20|
+Süßigkeiten|Riegel|KitKat Mini (Nestlé)|17|
+Süßigkeiten|Riegel|Lion (Nestlé)|15|
+Süßigkeiten|Riegel|Mars (Mars)|14|
+Süßigkeiten|Schokolade, Kakao|Marzipan|17|
+Süßigkeiten|Riegel|Milchschnitte (Ferrero)|28|
+Süßigkeiten|Schokolade, Kakao|Milka Alpenmilch|17|
+Süßigkeiten|Schokolade, Kakao|Milka Weiße Schokolade|15|
+Süßigkeiten|Pralinen|Mon Cherié (Ferrero)|20|
+Süßigkeiten|Schokolade, Kakao|Nougat|16|
+Süßigkeiten|Riegel|Nuts (Nestlé)|16|
+Süßigkeiten|Schokolade, Kakao|Puddingpulver (Schokolade)|15|
+Süßigkeiten|Pralinen|Raffaello (Ferrero)|26|
+Süßigkeiten|Pralinen|Rolo (Nestlé)|15|
+Süßigkeiten|Schokolade, Kakao|Smarties (Nestlé)|15|
+Süßigkeiten|Riegel|Snickers (Mars)|16|
+Süßigkeiten|Schokolade, Kakao|Toblerone (Mondelez)|16|
+Süßigkeiten|Pralinen|Toffifee (Storck)|17|
+Süßigkeiten|Riegel|Twix (Mars)|15|
+Süßigkeiten|Bonbons|Campino Früchte (Storck)|11|
+Süßigkeiten|Fruchtgummi, Lakritz|Goldbären (Haribo)|13|
+Süßigkeiten|Fruchtgummi, Lakritz|Goldbären Mini (Haribo)|12|
+Süßigkeiten|Fruchtgummi, Lakritz|Happy Cola (Haribo)|13|
+Süßigkeiten|Fruchtgummi, Lakritz|Konfekt (Haribo)|13|
+Süßigkeiten|Fruchtgummi, Lakritz|Lakritzschnecken (Haribo)|13|
+Süßigkeiten|Bonbons|Nimm 2 (Storck)|12|
+Süßigkeiten|Fruchtgummi, Lakritz|Nimm 2 Soft (Storck)|12|
+Süßigkeiten|Fruchtgummi, Lakritz|Nimm 2 Lachgummi (Storck)|13|
+Süßigkeiten|Fruchtgummi, Lakritz|Katzenpfötchen (Katjes)|11|
+Süßigkeiten|Fruchtgummi, Lakritz|Salzige Heringe (Katjes)|11|
+Süßigkeiten|Fruchtgummi, Lakritz|Tropenfrüchte (Katjes)|12|
+Süßigkeiten|Bonbons|Werther's Original (Storck)|10|
+Süßigkeiten|Fruchtgummi, Lakritz|Yoghurt-Gums (Katjes)|13|
+Eis|Speiseeis|Calippo Cola (Langnese)|50|
+Eis|Speiseeis|Capri (Langnese)|50|
+Eis|Speiseeis|Cornetto Buttermilch Zitrone (Langnese)|35|
+Eis|Speiseeis|Cornetto Erdbeer (Langnese)|25|
+Eis|Speiseeis|Cornetto Haselnuss (Langnese)|30|
+Eis|Speiseeis|Domino (Langnese)|42|
+Eis|Eisgetränke|Eiskaffee mit Sahne|150|ml
+Eis|Speiseeis|Eiskonfekt (Langnese)|40|
+Eis|Eisgetränke|Eisschokolade mit Sahne|100|ml
+Eis|Speiseeis|Fruchteis (klein)|35|
+Eis|Speiseeis|Magnum Classic/Mandel/Weiß (Langnese)|33|
+Eis|Speiseeis|Nogger (Langnese)|33|
+Eis|Speiseeis|Nogger Choc (Langnese)|30|
+Eis|Speiseeis|Riesenhappen (Langnese)|33|
+Fast Food, Sushi|Sonstiges|Apfeltasche (McDonald's)|30|
+Fast Food, Sushi|Soßen|BBQ-Sauce (Burger King)|25|ml
+Fast Food, Sushi|Burger|Big King (Burger King)|65|
+Fast Food, Sushi|Burger|Big Mac (McDonald's)|55|
+Fast Food, Sushi|Burger|Cheeseburger (McDonald's)|40|
+Fast Food, Sushi|Burger|Chickenburger (McDonald's)|30|
+Fast Food, Sushi|Soßen|Chili-Sauce (McDonald's)|15|ml
+Fast Food, Sushi|Burger|Hamburger (McDonald's)|35|
+Fast Food, Sushi|Burger|Hot Brownie mit Eis (Burger King)|20|
+Fast Food, Sushi|Burger|McChicken (McDonald's)|40|
+Fast Food, Sushi|Sonstiges|McCroissant (McDonald's)|45|
+Fast Food, Sushi|Sonstiges|McMuffin Bacon and Eggs (McDonald's)|65|
+Fast Food, Sushi|Burger|McPlant (McDonald's)|60|
+Fast Food, Sushi|Burger|McRib (McDonald's)|50|
+Fast Food, Sushi|Sonstiges|Pizza Margherita|40|
+Fast Food, Sushi|Burger|Plant based Whopper (Burger King)|50|
+Fast Food, Sushi|Sonstiges|Plant based Nuggets|50|
+Fast Food, Sushi|Soßen|Tomatenketchup|42|
+Fast Food, Sushi|Sushi|Maki Sushi (Hosomaki)|25|
+Fast Food, Sushi|Sushi|Nigiri Sushi|25|`;
+const M=[['F','Frühstück','🥐'],['M','Mittagessen','🍝'],['V','Vesper','🥗'],['Z','Zusätzliche KH (Unterzucker)','🍬']];
+const ML={F:'Frühstück',M:'Mittag',V:'Vesper',Z:'Unterzucker'},IC={'+':'✅','~':'➖','-':'❌','':'·'};
+const K='ke-planer-v1',DK='ke-draft',$=s=>document.querySelector(s),iso=d=>d.toLocaleDateString('sv'),uid=()=>Math.random().toString(36).slice(2,9);
+const f2=n=>(Math.round(n*100+1e-9)/100).toFixed(2).replace('.',','),f1=n=>(Math.round(n*10)/10).toString().replace('.',','),num=s=>parseFloat(String(s).replace(',','.'));
+const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S,tab='h',D=iso(new Date()),mode='w',off=0,ctx={},lq='';
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+const fresh=!S;if(!S){S={foods:SEED.split('\n').map(l=>{const[n,k,x]=l.split('|');return{id:uid(),n,kh:+k,m:x.replace(/[+~-]/g,''),r:(x.match(/[+~-]/)||[''])[0]}}),log:[],rest:[]};save()}
+S.rest=S.rest||[];S.tx=S.tx||{};S.rd=S.rd||{};migrate(fresh);
+function migrate(silent){let n=0,msg=[];
+if(!(S.mig>=1)){S.foods.forEach(f=>{const m=VM[f.n];if(m){f.kh=1000/m[0];f.q=m[1]?'VDBD ähnlich':'VDBD';n++}});if(!silent)msg.push(`Die KH-Werte von ${n} Lebensmitteln wurden auf die VDBD-Tabelle (Stand 31.08.2023) umgestellt.`)}
+if(!(S.mig>=2)){let c=0;S.foods.forEach(f=>{if(!/^VDBD/.test(f.q||'')||/ähnlich/.test(f.q))return;if(f.n=='Milch'&&f.q=='VDBD'){f.kh=1000/(200*1.03);f.q='VDBD, ml in g umgerechnet';c++}else if(f.n=='Joghurt Natur'||f.n=='Apfelsaft'){f.q='VDBD, ml-Wert ähnlich';c++}});if(c&&!silent)msg.push('Milch wurde von Milliliter auf Gramm umgerechnet (Dichte 1,03 g/ml). Joghurt Natur und Apfelsaft haben noch ml-Werte und sind mit ⚠ markiert.')}
+S.mig=2;save();if(msg.length)setTimeout(()=>alert(msg.join('\n\n')),400)}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Speichern nicht möglich. Bitte eine Sicherung exportieren.')}}
+const ok=f=>(f.q&&!/ähnlich/.test(f.q))||f.v,rtot=a=>a.reduce((s,r)=>s+r.kh,0),mealNet=m=>tot(S.log.filter(l=>l.d==D&&l.m==m))-rtot(S.rest.filter(r=>r.d==D&&r.m==m));
+const food=id=>S.foods.find(f=>f.id==id)||{n:'(gelöscht)',kh:0,m:'',r:''};
+const hist=id=>S.log.filter(l=>l.f==id).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+const avg=a=>a.reduce((s,x)=>s+x,0)/(a.length||1),khOf=e=>e.g*e.k/100,tot=a=>a.reduce((s,e)=>s+khOf(e),0);
+const st=k=>`<div class="st"><div class="ke"><b>${f2(k/10)}</b><small>KE</small></div><div><b>${f2(k/12)}</b><small>BE</small></div><div><b>${f2(k)}</b><small>g KH</small></div></div>`;
+function fst(id){const g={};S.log.filter(l=>l.f==id).forEach(l=>(g[l.d+'|'+l.m]=g[l.d+'|'+l.m]||[]).push(l));const o=[];
+Object.keys(g).sort().forEach(k=>{if(!S.rd[k]||S.rest.some(r=>r.d+'|'+r.m==k&&!r.le))return;const a=g[k],off=a.reduce((s,e)=>s+e.g,0),rg=a.reduce((s,e)=>s+(S.rest.find(r=>r.le==e.id)||{g:0}).g,0);o.push({eat:off-rg,share:(off-rg)/off,nach:a.filter(e=>e.n).length})});return o}
+function rate(f){const o=fst(f.id);if(o.length<3)return f.r;const sh=avg(o.map(x=>x.share)),nr=o.filter(x=>x.nach).length/o.length;return nr>=.5?'+':sh<=.5&&!nr?'-':'~'}
+function usual(id){const o=fst(id).slice(-10);if(o.length<3)return null;const v=o.map(x=>x.eat).sort((a,b)=>a-b),m=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;return{m,lo:v[0],hi:v[v.length-1],n:o.length}}
+const U=id=>{const u=usual(id);return u?`<div class="mut" style="margin-top:6px">Üblich gegessen: etwa ${f1(u.m)} g (Median aus ${u.n} Malen, Spanne ${f1(u.lo)}–${f1(u.hi)} g)</div>`:''};
+const sd=id=>{const o=fst(id);return o.length?` · ${o.length}× ausgewertet, Ø ${Math.round(avg(o.map(x=>x.share))*100)} % gegessen`+(o.some(x=>x.nach)?`, ${o.filter(x=>x.nach).length}× Nachschlag`:''):''};
+function check(f,g,skip,nach){const h=hist(f.id).filter(e=>e.id!=skip&&!e.n).map(e=>e.g),kh=g*f.kh/100;
+if(g>=500)return`Wirklich ${f1(g)} g ${f.n}?`;
+if(h.length>=3&&!nach){const a=avg(h.slice(-5));if(g>a*2||g<a*.5)return`Die letzten Male waren es im Schnitt ${f1(a)} g ${f.n}. Sind ${f1(g)} g (heutige Eingabe) korrekt?`}
+if(kh>80)return`${f1(g)} g ${f.n} sind ${f1(kh)} g Kohlenhydrate. Wirklich?`}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));$('#v').innerHTML={h:vToday,r:vReview,l:vList,s:vBackup}[tab]()}
+function sheet(h){const s=$('#sh');s.hidden=!h;if(!h)try{localStorage.removeItem(DK)}catch(e){}s.innerHTML=h?`<div><button class="x" onclick="sheet()" aria-label="Schließen">✕</button>${h}</div>`:''}
+$('#sh').onclick=e=>{if(e.target.id=='sh')sheet()};
+const go=n=>{const d=new Date(D+'T12:00');d.setDate(d.getDate()+n);D=iso(d);render()};
+function vToday(){const es=S.log.filter(l=>l.d==D),t=tot(es.filter(e=>e.m!='Z'))-rtot(S.rest.filter(r=>r.d==D&&r.m!='Z'));
+const dt=new Date(D+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+return`<div class="dn"><button onclick="go(-1)">‹</button><b onclick="D=iso(new Date());render()">${dt}</b><button onclick="cm=0;openCal()" aria-label="Kalender">📅</button><button onclick="go(1)">›</button></div>
+${testBanner()}${bkHint()}<div class="card"><div class="sum"><span>Tag gesamt</span><span class="mut">ohne Unterzucker</span></div>${st(t)}</div>`+
+M.map(([k,t,ic])=>{const e=es.filter(x=>x.m==k),rr=S.rest.filter(r=>r.d==D&&r.m==k);return`<section class="card"><h3>${ic} ${t}</h3>${st(tot(e))}${e.map(x=>`<div class="row" onclick="openQty('${k}','${x.f}','${x.id}')"><b>${E(food(x.f).n)}${x.n?' <small class="mut">Nachschlag</small>':''}</b><span>${f1(x.g)} g</span><i>${f2(khOf(x))}</i></div>`).join('')}${rr.map(r=>`<div class="row" onclick="openRest('${k}')"><b>Rest${r.le?': '+E(food((S.log.find(l=>l.id==r.le)||{}).f).n):' (sonstiger)'}</b><span>−${f2(r.kh)} g</span><i>−${f2(r.kh/10)} KE</i></div>`).join('')}${rr.length?'<div class="mut" style="margin-top:6px">Tatsächlich gegessen:</div>'+st(tot(e)-rtot(rr)):''}${k!='Z'&&(e.length||S.tx[D+'|'+k])?txBlock(k,e,rr):''}<div class="br" style="flex-wrap:wrap"><button class="add" onclick="openPick('${k}')">+ Hinzufügen</button><button class="add" onclick="openRest('${k}')">+ Rest auf dem Teller</button>${e.length&&!rr.length?(S.rd[D+'|'+k]?`<button class="add" onclick="delete S.rd[D+'|${k}'];save();render()">✓ aufgegessen (zurücknehmen)</button>`:`<button class="add" onclick="S.rd[D+'|${k}']=1;save();render()">✓ Alles aufgegessen</button>`):''}</div></section>`}).join('')+'<button class="sec" style="width:100%;margin:6px 0 24px" onclick="openShare()">📤 Tagesbericht für die Eltern</button>'}
+function openPick(m){ctx={m,q:'',all:0};sheet(`<h3>${M.find(x=>x[0]==m)[1]}</h3><input id="q" placeholder="Suchen…" oninput="ctx.q=this.value;pl()"><div class="br" style="margin-top:8px"><button class="sec" onclick="ctx.all=!ctx.all;pl()">Alle / nur diese Mahlzeit</button></div><div id="pl"></div>`);pl()}
+function pl(){const q=ctx.q.toLowerCase(),fs=S.foods.filter(f=>f.n.toLowerCase().includes(q)&&(ctx.all||q||f.m.includes(ctx.m))).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+$('#pl').innerHTML=fs.map(f=>`<div class="row" onclick="openQty('${ctx.m}','${f.id}')"><b>${ok(f)?'':'⚠ '}${E(f.n)}</b><span>${IC[rate(f)]}</span><i>${f1(f.kh)}</i></div>`).join('')||'<p class="mut">Nichts gefunden. Unter „Liste“ neu anlegen.</p>'}
+function openQty(m,fid,eid){const f=food(fid),e=eid&&S.log.find(l=>l.id==eid);ctx={m,fid,eid};const dup=S.log.some(l=>l.d==D&&l.m==m&&l.f==fid&&l.id!=eid&&(!e||S.log.indexOf(l)<S.log.indexOf(e))),nn=dup?`<label style="display:block;padding:8px 0"><input type="checkbox" id="nn" ${e?(e.n?'checked':''):'checked'} style="width:auto"> Nachschlag (weitere Portion dieses Lebensmittels)</label>`:'';
+const h=hist(fid).filter(x=>x.id!=eid&&!x.n).slice(-4).reverse().map(x=>x.g);
+sheet(`<h3>${E(f.n)}<span>${f1(f.kh)} g KH/100 g</span></h3>${U(fid)}${h.length?`<div class="mut">Letzte Portionen (antippen):</div><div class="chips">${[...new Set(h)].map(g=>`<button onclick="$('#g').value=${g};kq()">${f1(g)} g</button>`).join('')}</div>`:''}
+${ok(f)?'':'<p class="mut" style="color:#b4235a;margin:0 0 8px">⚠ KH-Wert nicht als geprüft markiert</p>'}<input id="g" inputmode="decimal" placeholder="Gramm" value="${e?e.g:''}" oninput="kq()">${nn}<div id="kq"></div>
+<div class="br"><button class="pri" onclick="sv()">Speichern</button>${e?'<button class="sec" onclick="del()">Löschen</button>':''}</div>`);kq();$('#g').focus()}
+function kq(){const v=$('#g').value,g=num(v);$('#kq').innerHTML=g>0?st(g*food(ctx.fid).kh/100):'';try{localStorage.setItem(DK,JSON.stringify({m:ctx.m,fid:ctx.fid,eid:ctx.eid,d:D,v}))}catch(e){}}
+function sv(){const nn=$('#nn')?$('#nn').checked:false,g=num($('#g').value),f=food(ctx.fid);if(!(g>0&&g<=5000))return alert('Bitte eine Grammzahl zwischen 1 und 5000 eingeben.');
+const w=check(f,g,ctx.eid,nn);if(w&&!confirm(w))return;
+if(ctx.eid){const e=S.log.find(l=>l.id==ctx.eid);e.g=g;e.n=nn}else S.log.push({id:uid(),d:D,m:ctx.m,f:f.id,g,k:f.kh,n:nn});delete S.rd[D+'|'+ctx.m];
+save();try{localStorage.removeItem(DK)}catch(e){}render();const t=mealNet(ctx.m);sheet(`<h3>Gespeichert</h3><p class="mut">${E(f.n)}, ${f1(g)} g</p><p class="mut">${ML[ctx.m]} gesamt:</p>${st(t)}<div class="br" style="margin-top:12px"><button class="pri" onclick="sheet()">OK</button></div>`)}
+function del(){if(confirm('Eintrag löschen?')){S.log=S.log.filter(l=>l.id!=ctx.eid);S.rest=S.rest.filter(r=>r.le!=ctx.eid);delete S.rd[D+'|'+ctx.m];save();sheet();render()}}
+function vReview(){const t=new Date(D+'T12:00');let a,b;
+if(mode=='w'){a=new Date(t);a.setDate(t.getDate()-(t.getDay()+6)%7+off*7);b=new Date(a);b.setDate(a.getDate()+6)}
+else{a=new Date(t.getFullYear(),t.getMonth()+off,1,12);b=new Date(a.getFullYear(),a.getMonth()+1,0,12)}
+const days=[];for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))days.push(iso(d));WD=days;
+const es=S.log.filter(l=>l.d>=days[0]&&l.d<=days[days.length-1]),per=days.map(d=>tot(es.filter(e=>e.d==d&&e.m!='Z'))-rtot(S.rest.filter(r=>r.d==d&&r.m!='Z'))),act=per.filter(x=>x>0),mx=Math.max(1,...per),n=act.length,nk=k=>days.filter(d=>es.some(e=>e.d==d&&e.m==k)).length,inc=days.filter(d=>{const z=new Set(es.filter(e=>e.d==d&&e.m!='Z').map(e=>e.m));return z.size&&z.size<3}).length;
+const o=mode=='w'?{day:'numeric',month:'short'}:0,lab=mode=='w'?a.toLocaleDateString('de-DE',o)+' – '+b.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}):a.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+const fm={};es.forEach(e=>(fm[e.f]=fm[e.f]||[]).push(e.g));
+const fl=Object.entries(fm).sort((x,y)=>y[1].length-x[1].length).slice(0,15);
+return`<div class="br" style="margin:6px 0"><button class="${mode=='w'?'pri':'sec'}" onclick="mode='w';off=0;render()">Woche</button><button class="${mode=='m'?'pri':'sec'}" onclick="mode='m';off=0;render()">Monat</button></div>
+<div class="dn"><button onclick="off--;render()">‹</button><b>${lab}</b><button onclick="off++;render()">›</button></div>
+<div class="card"><div class="bars">${per.map(x=>`<div style="height:${x/mx*100}%"></div>`).join('')}</div>${mode=='w'?'<div class="br mut">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span style="flex:1;text-align:center">${x}</span>`).join('')+'</div>':''}</div>
+<div class="card"><h3>Durchschnitt pro Tag<span>${n} Tage mit Einträgen${inc?`, davon ${inc} mit fehlender Mahlzeit`:''}</span></h3>${n?`${st(avg(act))}`+['F','M','V'].map(k=>`<div class="row"><b>${ML[k]}</b><span>${nk(k)?(a=>`${f2(a)} g KH · ${f2(a/10)} KE`)((tot(es.filter(e=>e.m==k))-rtot(S.rest.filter(r=>r.m==k&&r.d>=days[0]&&r.d<=days[days.length-1])))/nk(k))+` (${nk(k)} Tage)`:'–'}</span></div>`).join(''):'<p class="mut">Noch keine Einträge in diesem Zeitraum.</p>'}</div>
+<div class="card"><h3>Häufig gegessen<span>Anzahl · Ø Portion · mag ich</span></h3>${fl.map(([id,g])=>`<div class="row"><b>${E(food(id).n)}</b><span>${g.length}×</span><span>${f1(avg(g))} g</span><i>${IC[rate(food(id))]}</i></div>`).join('')||'<p class="mut">Noch keine Einträge.</p>'}<p class="mut">Ab 3 ausgewerteten Mahlzeiten (Rest eingetragen oder „Alles aufgegessen“) wird „mag ich“ aus Resten und Nachschlag berechnet, vorher gilt die Einstellung in der Liste.</p></div><button class="sec" style="width:100%;margin:6px 0 24px" onclick="openW()">📄 Bericht als PDF</button>`}
+const rows=fs=>fs.map(f=>`<div class="row" onclick="openFood('${f.id}')"><b>${E(f.n)}<br><small class="mut">${f.m.split('').map(c=>ML[c]).join(', ')}${(f.q?' · '+f.q:f.v?' · geprüft '+new Date(f.v+'T12:00').toLocaleDateString('de-DE'):' · nicht geprüft')+(ok(f)?'':' ⚠')}${sd(f.id)}</small></b><span>${f1(f.kh)}</span><i>${IC[rate(f)]}</i></div>`).join('');
+const flt=()=>S.foods.filter(f=>f.n.toLowerCase().includes(lq.toLowerCase())).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+const lr=()=>$('#ll').innerHTML=rows(flt());
+function vList(){return`<div class="br" style="margin:6px 0"><input placeholder="Suchen…" value="${E(lq)}" oninput="lq=this.value;lr()"><button class="pri" style="flex:none" onclick="openAdd()">+ Neu</button></div><div class="card" id="ll">${rows(flt())}</div>`}
+function openFood(id,pre){const f=id?food(id):pre||{n:'',kh:'',m:'',r:''};ctx={id,pre};
+sheet(`<h3>${id?'Lebensmittel bearbeiten':'Neues Lebensmittel'}</h3><p class="mut">Name</p><input id="fn" value="${E(f.n)}"><p class="mut">Kohlenhydrate pro 100 g</p><input id="fk" inputmode="decimal" value="${f.kh===''?'':+(+f.kh).toFixed(2)}"><p class="mut">Geprüft am (Packung oder Quelle)</p><div class="br"><input id="fv" type="date" value="${f.v||''}"><button class="sec" style="flex:none" onclick="$('#fv').value=iso(new Date())">Heute</button></div><p class="mut">Erscheint bei</p><div class="chips">${M.map(([k])=>`<label><input type="checkbox" class="cm" value="${k}" ${f.m.includes(k)?'checked':''}> ${ML[k]}</label>`).join('')}</div><p class="mut">Mag ich (Startwert)</p><select id="fr">${[['','–'],['+','✅ mag ich'],['~','➖ geht so'],['-','❌ mag ich nicht']].map(([v,t])=>`<option value="${v}" ${f.r==v?'selected':''}>${t}</option>`).join('')}</select>
+<div class="br" style="margin-top:14px"><button class="pri" onclick="sf()">Speichern</button>${id?'<button class="sec" onclick="df()">Löschen</button>':''}</div>`)}
+function sf(){let n=$('#fn').value.trim(),k=num($('#fk').value),m=[...document.querySelectorAll('.cm:checked')].map(x=>x.value).join(''),r=$('#fr').value;
+if(!n)return alert('Bitte einen Namen eingeben.');if(!(k>=0))return alert('Bitte die KH pro 100 g eingeben (0 ist erlaubt).');
+if(k>100&&!confirm(`${f1(k)} g KH pro 100 g? Mehr als 100 ist nicht möglich. Trotzdem speichern?`))return;
+if(S.foods.some(f=>f.id!=ctx.id&&f.n.toLowerCase()==n.toLowerCase())&&!confirm('Diesen Namen gibt es schon. Trotzdem speichern?'))return;
+let v=$('#fv').value,q='';const old=ctx.id?food(ctx.id):ctx.pre;if(old&&Math.abs(old.kh-k)<.01){k=old.kh;q=old.q||''}else if(ctx.id&&v==(food(ctx.id).v||''))v='';const o={n,kh:k,m,r,v,q};if(ctx.id)Object.assign(food(ctx.id),o);else S.foods.push({id:uid(),...o});save();sheet();render()}
+function df(){if(S.log.some(l=>l.f==ctx.id))return alert('Dieses Lebensmittel hat Einträge und kann nicht gelöscht werden. Entferne stattdessen die Mahlzeiten-Zuordnung.');
+if(confirm('Lebensmittel löschen?')){S.foods=S.foods.filter(f=>f.id!=ctx.id);save();sheet();render()}}
+function ex(){S.bk=iso(new Date());save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`ke-planer-${iso(new Date())}.json`;a.click();render()}
+const bkDays=()=>S.bk?Math.round((new Date(iso(new Date())+'T12:00')-new Date(S.bk+'T12:00'))/864e5):null;
+const bkTxt=()=>{const d=bkDays();return d==null?'noch nie':d==0?'heute':'vor '+d+(d==1?' Tag':' Tagen')};
+const bkHint=()=>S.log.length&&(bkDays()==null||bkDays()>=7)?`<div class="card" style="background:var(--p)" onclick="tab='s';render()"><b>Letzte Sicherung: ${bkTxt()}.</b> <span style="color:var(--a)">Jetzt sichern →</span></div>`:'';
+function vBackup(){return`<div class="card"><h3>Sicherung speichern</h3><div class="st"><div><b>${S.foods.length}</b><small>Lebensmittel</small></div><div><b>${S.log.length}</b><small>Einträge</small></div></div><p class="mut">Letzte Sicherung: ${bkTxt()}</p><div class="br"><button class="pri" onclick="ex()">Sicherung speichern</button></div><p class="mut">Die Datei enthält die Lebensmittelliste und alle gegessenen Mengen mit Datum. Leg sie zusätzlich in Cloud oder Mail ab, nicht nur im Download-Ordner.</p></div>
+<div class="card"><h3>Sicherung laden</h3><p class="mut">Ersetzt alle aktuellen Daten durch die der gewählten Datei: Lebensmittel, Einträge und Mengen.</p><div class="br"><button class="sec" onclick="$('#fi').click()">Datei auswählen</button></div><input id="fi" type="file" accept=".json" hidden onchange="im(this)"></div><p class="mut" style="text-align:center">Version ${AV} · <u onclick="stRun()">Selbsttest</u></p><div id="sr"></div>`}
+const AV='v8 (09.12.2026)';
+let WD=[];
+const cbx=(c,v,t,on=1)=>`<label style="display:block;padding:7px 0"><input type="checkbox" class="${c}" value="${v}" ${on?'checked':''} onchange="shp()" style="width:auto"> ${t}</label>`;
+function sText(o,ms){const L=['Tagesbericht '+new Date(D+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})];let dt=0,dr=0;
+ms.forEach(k=>{const e=S.log.filter(l=>l.d==D&&l.m==k),rr=S.rest.filter(r=>r.d==D&&r.m==k),X=S.tx[D+'|'+k]||{},T=tot(e),R=rtot(rr);if(k!='Z'){dt+=T;dr+=R}
+L.push('','*'+M.find(x=>x[0]==k)[1]+'*');
+if(o.food)e.forEach(x=>L.push(`${food(x.f).n} ${f1(x.g)} g${x.n?' (Nachschlag)':''}`+(o.each?`: ${f2(khOf(x))} g KH, ${f2(khOf(x)/10)} KE`:'')));
+if(o.sum)L.push(`Summe vor dem Essen: ${f2(T)} g KH = ${f2(T/10)} KE (${f2(T/12)} BE)`);
+if(o.rest&&rr.length)L.push(...rr.filter(r=>r.le).map(r=>`Rest ${food((S.log.find(l=>l.id==r.le)||{}).f).n}: ${f1(r.g)} g`),`Rest auf dem Teller: −${f2(R)} g KH (−${f2(R/10)} KE)`,`Tatsächlich gegessen: ${f2(T-R)} g KH = ${f2((T-R)/10)} KE`);
+if(o.tx&&k!='Z'&&(X.v!=null||X.n!=null)){L.push('An die Pumpe übermittelt: '+[X.v!=null&&`vor dem Essen ${f2(X.v)} KE${X.vt?' ('+X.vt+')':''}`,X.n!=null&&`nach dem Essen ${f2(X.n)} KE${X.nt?' ('+X.nt+')':''}`].filter(Boolean).join(', '));const od=(T-R)/10-(X.v||0)-(X.n||0);L.push(od<-.005?`Hinweis: ${f2(-od)} KE mehr übermittelt als gegessen`:`Noch offen: ${f2(Math.max(od,0))} KE`)}});
+if(o.day)L.push('',`Summe der berichteten Mahlzeiten (ohne Unterzucker-KH): ${f2(dt/10)} KE`+(o.rest?`, gegessen ${f2((dt-dr)/10)} KE`:''));
+return L.join('\n')}
+function openShare(){const av=M.filter(([k])=>S.log.some(l=>l.d==D&&l.m==k));if(!av.length)return alert('Für diesen Tag gibt es noch keine Einträge.');
+sheet(`<h3>Tagesbericht teilen</h3><p class="mut">Mahlzeiten (nicht Gewünschtes abwählen)</p>${av.map(([k,t])=>cbx('sm',k,t)).join('')}<p class="mut">Angaben</p>${[['food','Lebensmittel und Menge'],['each','KH und KE je Lebensmittel'],['sum','Summe je Mahlzeit (KH, KE, BE)'],['rest','Rest auf dem Teller'],['tx','An die Pumpe übermittelte KE'],['day','Summe der berichteten Mahlzeiten']].map(([v,t])=>cbx('sk',v,t)).join('')}<p class="mut">Vorschau (kann geändert werden)</p><textarea id="sp" rows="12" style="width:100%;font:inherit;padding:10px;border:1px solid var(--l);border-radius:10px"></textarea><div class="br" style="margin-top:10px"><button class="pri" onclick="sShare()">Teilen</button><button class="sec" onclick="sCopy()">Kopieren</button></div>`);shp()}
+function shp(){const o={};document.querySelectorAll('.sk:checked').forEach(x=>o[x.value]=1);$('#sp').value=sText(o,[...document.querySelectorAll('.sm:checked')].map(x=>x.value))}
+function sShare(){const t=$('#sp').value;if(navigator.share)navigator.share({text:t}).catch(()=>{});else sCopy()}
+function sCopy(){const t=$('#sp').value,ok=()=>alert('Text kopiert.');try{navigator.clipboard.writeText(t).then(ok,()=>{$('#sp').select();document.execCommand('copy');ok()})}catch(e){$('#sp').select();document.execCommand('copy');ok()}}
+function openW(){const c=(v,t,on)=>cbx('wk',v,t,on).replace(' onchange="shp()"','');
+sheet(`<h3>Bericht als PDF</h3><p class="mut">Zeitraum wie im Rückblick gewählt. Was soll mit?</p>${c('ke','KE je Mahlzeit',1)}${c('kh','KH (g) je Mahlzeit',1)}${c('food','Lebensmittel mit Menge',0)}${c('rest','Rest auf dem Teller und tatsächlich gegessen',1)}${c('tx','An die Pumpe übermittelte KE',1)}${c('z','Unterzucker-KH aufnehmen',0)}${c('sum','Tagessummen und Durchschnitt',1)}<p class="mut">Danach öffnet sich der Druckdialog. Dort „Als PDF speichern“ wählen und die Datei zum Beispiel per WhatsApp teilen.</p><div class="br"><button class="pri" onclick="wPrint()">PDF erstellen</button></div>`)}
+function wPrint(){const o={};document.querySelectorAll('.wk:checked').forEach(x=>o[x.value]=1);$('#pr').innerHTML=wHtml(o);sheet();setTimeout(()=>window.print(),250)}
+function wHtml(o){const c=[['Tag',x=>x.d],['Mahlzeit',x=>x.m]],dl=d=>new Date(d+'T12:00').toLocaleDateString('de-DE');
+if(o.food)c.push(['Lebensmittel',x=>x.f]);if(o.kh)c.push(['KH (g)',x=>f2(x.T)]);if(o.ke)c.push(['KE',x=>f2(x.T/10)]);
+if(o.rest)c.push(['Rest (KE)',x=>x.R?'−'+f2(x.R/10):'–'],['Gegessen (KE)',x=>f2((x.T-x.R)/10)]);
+if(o.tx)c.push(['Übermittelt vor (KE)',x=>x.v==null?'–':f2(x.v)],['Übermittelt nach (KE)',x=>x.n==null?'–':f2(x.n)]);
+let h=`<h2>Bericht ${dl(WD[0])} – ${dl(WD[WD.length-1])}</h2><table><tr>${c.map(x=>`<th>${x[0]}</th>`).join('')}</tr>`,sg=0,nd=0;
+WD.forEach(d=>{let dt=0,dr=0,any=0;M.forEach(([k])=>{if(k=='Z'&&!o.z)return;const e=S.log.filter(l=>l.d==d&&l.m==k);if(!e.length)return;any=1;const X=S.tx[d+'|'+k]||{},T=tot(e),R=rtot(S.rest.filter(r=>r.d==d&&r.m==k));if(k!='Z'){dt+=T;dr+=R}
+const x={d:new Date(d+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}),m:ML[k],f:e.map(l=>`${E(food(l.f).n)} ${f1(l.g)} g`).join('; '),T,R,v:X.v,n:X.n};h+=`<tr>${c.map(y=>`<td>${y[1](x)}</td>`).join('')}</tr>`});
+if(any&&o.sum)h+=`<tr><td colspan="${c.length}"><b>Tag gesamt (ohne Unterzucker): ${f2(dt/10)} KE</b>${o.rest?`, gegessen ${f2((dt-dr)/10)} KE`:''}</td></tr>`;
+if(any){sg+=dt-dr;nd++}});
+return h+'</table>'+(o.sum&&nd?`<p>Durchschnitt pro Tag mit Einträgen (gegessen, ohne Unterzucker): <b>${f2(sg/nd/10)} KE</b> an ${nd} Tagen</p>`:'')}
+function txBlock(k,e,rr){const X=S.tx[D+'|'+k]||{},o=(tot(e)-rtot(rr))/10-(X.v||0)-(X.n||0);
+const ln=(c,l)=>X[c]!=null?`<div class="row" onclick="openTx('${k}','${c}')"><b>${l}</b><span>${X[c+'t']||''}</span><i style="min-width:84px">${f2(X[c])} KE</i></div>`:`<button class="add" onclick="openTx('${k}','${c}')">+ ${l}</button>`;
+return`<div class="mut" style="margin-top:8px">An die Pumpe übermittelt:</div>${ln('v','Vor dem Essen')}<br>${ln('n','Nach dem Essen')}`+(o<-.005?`<div class="st"><div class="ke" style="background:#fde3e3"><b>${f2(-o)}</b><small>KE bereits mehr übermittelt als gegessen</small></div></div>`:`<div class="st"><div class="ke"><b>${f2(Math.max(o,0))}</b><small>KE noch offen</small></div></div>`)}
+function openTx(m,c){const X=S.tx[D+'|'+m]||{},es=S.log.filter(l=>l.d==D&&l.m==m),net=(tot(es)-rtot(S.rest.filter(r=>r.d==D&&r.m==m)))/10,o=net-(X.v||0)-(X.n||0)+(X[c]||0);ctx={m,c,o};
+sheet(`<h3>Übermittelt: ${c=='v'?'vor':'nach'} dem Essen</h3><p class="mut">${ML[m]}: insgesamt ${f2(net)} KE (nach Abzug des Rests)</p>${o>0?`<div class="chips"><button onclick="$('#tk').value='${f2(o)}'">Noch offen: ${f2(o)} KE</button></div>`:''}<input id="tk" inputmode="decimal" placeholder="KE übermittelt" value="${X[c]!=null?f2(X[c]):''}"><p class="mut">Uhrzeit</p><input id="tt" type="time" value="${X[c+'t']||new Date().toTimeString().slice(0,5)}"><div class="br" style="margin-top:12px"><button class="pri" onclick="stx()">Speichern</button>${X[c]!=null?'<button class="sec" onclick="dtx()">Löschen</button>':''}</div>`)}
+function stx(){const ke=num($('#tk').value),k=D+'|'+ctx.m;
+if(!(ke>0&&ke<=50))return alert('Bitte eine KE-Menge größer als 0 eingeben.');
+if(ke>ctx.o+.005&&!confirm(`${f2(ke)} KE sind mehr als noch offen (${f2(Math.max(ctx.o,0))} KE). Wirklich?`))return;
+const X=S.tx[k]=S.tx[k]||{};X[ctx.c]=ke;X[ctx.c+'t']=$('#tt').value;save();sheet();render()}
+function dtx(){if(confirm('Eintrag löschen?')){const X=S.tx[D+'|'+ctx.m];delete X[ctx.c];delete X[ctx.c+'t'];save();sheet();render()}}
+const VD=VDB.split('\n').map(l=>{const[a,u,n,g,m]=l.split('|');return{a,u,n,g:+g,ml:m=='ml'}});
+const itm=v=>`<div class="row" onclick="pickV(${VD.indexOf(v)})"><b>${E(v.n)}</b><span style="min-width:90px">${f1(1000/v.g)} g/${v.ml?'100 ml':'100 g'}</span></div>`;
+function openAdd(){ctx={a:'',u:'',q:''};vs()}
+function vs(){sheet(`<h3>Neues Lebensmittel</h3><div class="br"><button class="sec" onclick="openFood()">✎ Selbst eintragen</button></div><p class="mut">Oder aus dem VDBD-Fundus wählen (Abteilung, Unterabteilung, Lebensmittel):</p><input id="vq" placeholder="Im Fundus suchen…" value="${E(ctx.q)}" oninput="ctx.q=this.value;$('#vl').innerHTML=vl()"><div id="vl">${vl()}</div>`)}
+function vl(){const{a,u,q}=ctx,t=q.toLowerCase(),cnt=f=>VD.filter(f).length;
+if(t)return VD.filter(v=>v.n.toLowerCase().includes(t)).map(itm).join('')||'<p class="mut">Nichts gefunden. Bitte selbst eintragen.</p>';
+const bk=`<div class="row" onclick="ctx.${u?'u':'a'}='';vs()"><b>‹ Zurück</b></div>`;
+if(!a)return[...new Set(VD.map(v=>v.a))].map(x=>`<div class="row" onclick="ctx.a='${x}';vs()"><b>${x}</b><span>${cnt(v=>v.a==x)}</span></div>`).join('');
+if(!u)return bk+[...new Set(VD.filter(v=>v.a==a).map(v=>v.u))].map(x=>`<div class="row" onclick="ctx.u='${x}';vs()"><b>${x}</b><span>${cnt(v=>v.a==a&&v.u==x)}</span></div>`).join('');
+return bk+VD.filter(v=>v.a==a&&v.u==u).map(itm).join('')}
+function pickV(i){const v=VD[i];openFood(null,{n:v.n,kh:1000/v.g,m:'FMV',r:'',v:'',q:v.ml?'VDBD, ml-Wert ähnlich':'VDBD'})}
+function openRest(m){const es=S.log.filter(l=>l.d==D&&l.m==m);if(!es.length)return alert('Bitte zuerst die Lebensmittel dieser Mahlzeit eintragen.');
+const rs=S.rest.filter(r=>r.d==D&&r.m==m),man=rs.find(r=>!r.le),K=tot(es),G=es.reduce((s,e)=>s+e.g,0);ctx={m,K,d:K/G,es,kh:0};
+sheet(`<h3>Rest auf dem Teller</h3><p class="mut">${ML[m]}: vor dem Essen ${f2(K)} g KH. Rest je Lebensmittel in Gramm eintragen, leer heißt aufgegessen:</p>${es.map((e,i)=>{const r=rs.find(x=>x.le==e.id);return`<div class="row"><b>${E(food(e.f).n)}${e.n?' <small class="mut">Nachschlag</small>':''}<br><small class="mut">${f1(e.g)} g gegeben</small></b><input class="rf" data-i="${i}" inputmode="decimal" style="width:96px" placeholder="Rest g" value="${r?f1(r.g):''}" oninput="rq(1)"></div>`}).join('')}<p class="mut">Sonstiger Rest, nicht zuordenbar (Durcheinander), optional</p><input id="rg" inputmode="decimal" placeholder="Gramm (die KH wird vorgeschlagen)" value="${man&&man.g?f1(man.g):''}" oninput="rq()"><input id="rk" inputmode="decimal" style="margin-top:8px" placeholder="KH in Gramm (frei änderbar)" value="${man?f2(man.kh):''}" oninput="rq(1)"><p class="mut">Vorschlag = Gramm × Durchschnitt der Mahlzeit (${f1(ctx.d*100)} g KH/100 g). Die endgültige Menge bestimmt die Fachkraft.</p><div id="rr"></div><div class="br" style="margin-top:12px"><button class="pri" onclick="sr()">Speichern</button><button class="sec" onclick="sr(1)">Alles aufgegessen</button></div>`);rq(1)}
+const rf=()=>[...document.querySelectorAll('.rf')].map(x=>({e:ctx.es[+x.dataset.i],g:num(x.value)||0}));
+function rq(k){const g=num($('#rg').value);if(!k&&g>0)$('#rk').value=f2(g*ctx.d);ctx.kh=(num($('#rk').value)||0)+rf().reduce((s,x)=>s+x.g*x.e.k/100,0);$('#rr').innerHTML=ctx.kh>0?`<p class="mut">Abzuziehen:</p>${st(ctx.kh)}<p class="mut">Tatsächlich gegessen:</p>${st(ctx.K-ctx.kh)}`:''}
+function sr(all){const rows=all?[]:rf(),mk=all?0:(num($('#rk').value)||0),mg=all?0:(num($('#rg').value)||0);
+for(const x of rows)if(x.g<0||x.g>x.e.g+1e-9)return alert(`Der Rest bei ${food(x.e.f).n} darf nicht größer sein als die gegebene Menge (${f1(x.e.g)} g).`);
+const kh=mk+rows.reduce((s,x)=>s+x.g*x.e.k/100,0);if(kh>ctx.K+1e-9)return alert(`Der Rest kann nicht mehr KH enthalten als vor dem Essen auf dem Teller waren (${f2(ctx.K)} g). Bitte prüfen.`);
+S.rest=S.rest.filter(r=>!(r.d==D&&r.m==ctx.m));rows.forEach(x=>{if(x.g>0)S.rest.push({id:uid(),d:D,m:ctx.m,le:x.e.id,g:x.g,kh:x.g*x.e.k/100})});if(mk>0)S.rest.push({id:uid(),d:D,m:ctx.m,kh:mk,g:mg});
+S.rd[D+'|'+ctx.m]=1;save();render();sheet(`<h3>${kh>0?'Rest gespeichert':'Alles aufgegessen'}</h3><p class="mut">${ML[ctx.m]}: tatsächlich gegessen</p>${st(mealNet(ctx.m))}<div class="br" style="margin-top:12px"><button class="pri" onclick="sheet()">OK</button></div>`)}
+const TESTS=[[[[80,42],[25,50],[20,8.5]],'4,78','3,98'],[[[103,4.5],[103,4.5]],'0,93','0,77'],[[[100,25],[60,5.4]],'2,82','2,35'],[[[0,50]],'0,00','0,00']];
+const stRes=()=>TESTS.map(([a,ke,be])=>{const t=tot(a.map(([g,k])=>({g,k})));return[f2(t/10)==ke&&f2(t/12)==be,ke,be,f2(t/10),f2(t/12)]});
+const testBanner=()=>stRes().every(r=>r[0])?'':'<div class="card" style="background:#fde3e3"><b>⚠ Selbsttest fehlgeschlagen.</b> Bitte nicht auf die Berechnung verlassen.</div>';
+function stRun(){$('#sr').innerHTML='<div class="card">'+stRes().map(r=>`<div class="row"><b>${r[0]?'✓':'✗'} ${r[1]} KE · ${r[2]} BE</b><span>${r[0]?'':'erhalten '+r[3]+' / '+r[4]}</span></div>`).join('')+'</div>'}
+let cm=0;
+function openCal(){const t=new Date(D+'T12:00'),a=new Date(t.getFullYear(),t.getMonth()+cm,1,12),n=new Date(a.getFullYear(),a.getMonth()+1,0).getDate(),w=(a.getDay()+6)%7,has=new Set(S.log.map(l=>l.d));let c='<i></i>'.repeat(w);
+for(let d=1;d<=n;d++){const k=iso(new Date(a.getFullYear(),a.getMonth(),d,12));c+=`<button class="cd${has.has(k)?' hd':''}${k==D?' sel':''}" onclick="D='${k}';cm=0;tab='h';sheet();render()">${d}</button>`}
+sheet(`<h3>Tag wählen</h3><div class="dn"><button onclick="cm--;openCal()">‹</button><b>${a.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button onclick="cm++;openCal()">›</button></div><div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<small>${x}</small>`).join('')}${c}</div>`)}
+function im(i){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.foods)||!Array.isArray(d.log))throw 0;if(confirm(`${d.foods.length} Lebensmittel und ${d.log.length} Einträge laden? Die aktuellen Daten werden ersetzt.`)){S=d;S.rest=S.rest||[];S.tx=S.tx||{};S.rd=S.rd||{};save();render()}}catch(e){alert('Die Datei kann nicht gelesen werden.')}};r.readAsText(i.files[0]);i.value=''}
+render();
+let TD=iso(new Date());
+document.addEventListener('visibilitychange',()=>{const n=iso(new Date());if(!document.hidden&&n!=TD&&$('#sh').hidden){TD=n;D=n;tab='h';render()}});
+try{const dr=JSON.parse(localStorage.getItem(DK));if(dr&&dr.v&&S.foods.some(f=>f.id==dr.fid)){D=dr.d;tab='h';render();openQty(dr.m,dr.fid,S.log.some(l=>l.id==dr.eid)?dr.eid:'');$('#g').value=dr.v;kq()}}catch(e){}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script></body></html>
